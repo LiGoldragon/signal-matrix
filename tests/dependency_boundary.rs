@@ -34,7 +34,7 @@ fn default_binary_vocabulary_does_not_depend_on_nota() {
 
     assert!(
         !tree.contains("nota") && !tree.contains("nota"),
-        "default binary signal-sema tree must not contain nota:\n{tree}"
+        "default binary signal-matrix tree must not contain nota:\n{tree}"
     );
 }
 

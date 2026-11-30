@@ -1,37 +1,37 @@
-//! Falsifiable witnesses for outcome-side Sema classification.
+//! Falsifiable witnesses for outcome-side Matrix classification.
 
 #[cfg(feature = "nota-text")]
 use nota::{NotaEncode, NotaSource};
 use rkyv::rancor::Error as RkyvError;
-use signal_sema::{
-    ArchivedSemaObservation, ArchivedSemaOutcome, SemaObservation, SemaOperation, SemaOutcome,
-    ToSemaOperation, ToSemaOutcome,
+use signal_matrix::{
+    ArchivedMatrixObservation, ArchivedMatrixOutcome, MatrixObservation, MatrixOperation,
+    MatrixOutcome, ToMatrixOperation, ToMatrixOutcome,
 };
 
 const CANONICAL: &str = include_str!("../examples/canonical.nota");
 
-fn outcomes() -> [SemaOutcome; 7] {
+fn outcomes() -> [MatrixOutcome; 7] {
     [
-        SemaOutcome::Asserted,
-        SemaOutcome::Mutated,
-        SemaOutcome::Retracted,
-        SemaOutcome::Matched,
-        SemaOutcome::Subscribed,
-        SemaOutcome::Validated,
-        SemaOutcome::NoChange,
+        MatrixOutcome::Asserted,
+        MatrixOutcome::Mutated,
+        MatrixOutcome::Retracted,
+        MatrixOutcome::Matched,
+        MatrixOutcome::Subscribed,
+        MatrixOutcome::Validated,
+        MatrixOutcome::NoChange,
     ]
 }
 
 #[test]
-fn sema_observation_projects_to_short_header() {
-    let observation = SemaObservation::new(SemaOperation::Assert, SemaOutcome::Asserted);
+fn matrix_observation_projects_to_short_header() {
+    let observation = MatrixObservation::new(MatrixOperation::Assert, MatrixOutcome::Asserted);
 
     assert_eq!(
         observation.log_variant().to_le_bytes(),
         [0, 0, 0, 0, 0, 0, 0, 0]
     );
 
-    let observation = SemaObservation::new(SemaOperation::Match, SemaOutcome::Matched);
+    let observation = MatrixObservation::new(MatrixOperation::Match, MatrixOutcome::Matched);
     assert_eq!(
         observation.log_variant().to_le_bytes(),
         [3, 3, 1, 0, 0, 0, 0, 0]
@@ -39,38 +39,38 @@ fn sema_observation_projects_to_short_header() {
 }
 
 #[test]
-fn sema_outcome_record_heads_are_stable() {
+fn matrix_outcome_record_heads_are_stable() {
     let cases = [
-        (SemaOutcome::Asserted, "Asserted"),
-        (SemaOutcome::Mutated, "Mutated"),
-        (SemaOutcome::Retracted, "Retracted"),
-        (SemaOutcome::Matched, "Matched"),
-        (SemaOutcome::Subscribed, "Subscribed"),
-        (SemaOutcome::Validated, "Validated"),
-        (SemaOutcome::NoChange, "NoChange"),
+        (MatrixOutcome::Asserted, "Asserted"),
+        (MatrixOutcome::Mutated, "Mutated"),
+        (MatrixOutcome::Retracted, "Retracted"),
+        (MatrixOutcome::Matched, "Matched"),
+        (MatrixOutcome::Subscribed, "Subscribed"),
+        (MatrixOutcome::Validated, "Validated"),
+        (MatrixOutcome::NoChange, "NoChange"),
     ];
 
     for (outcome, head) in cases {
         assert_eq!(outcome.as_record_head(), head);
-        assert_eq!(SemaOutcome::from_record_head(head), Some(outcome));
+        assert_eq!(MatrixOutcome::from_record_head(head), Some(outcome));
         assert!(
             CANONICAL.lines().any(|line| line == head),
             "examples/canonical.nota missing {head}"
         );
     }
 
-    assert_eq!(SemaOutcome::from_record_head("Changed"), None);
+    assert_eq!(MatrixOutcome::from_record_head("Changed"), None);
 }
 
 #[test]
-fn sema_operation_projects_to_short_header_root_byte() {
+fn matrix_operation_projects_to_short_header_root_byte() {
     let cases = [
-        (SemaOperation::Assert, 0),
-        (SemaOperation::Mutate, 1),
-        (SemaOperation::Retract, 2),
-        (SemaOperation::Match, 3),
-        (SemaOperation::Subscribe, 4),
-        (SemaOperation::Validate, 5),
+        (MatrixOperation::Assert, 0),
+        (MatrixOperation::Mutate, 1),
+        (MatrixOperation::Retract, 2),
+        (MatrixOperation::Match, 3),
+        (MatrixOperation::Subscribe, 4),
+        (MatrixOperation::Validate, 5),
     ];
 
     for (operation, byte) in cases {
@@ -87,11 +87,11 @@ enum ExampleCommand {
     Read,
 }
 
-impl ToSemaOperation for ExampleCommand {
-    fn to_sema_operation(&self) -> SemaOperation {
+impl ToMatrixOperation for ExampleCommand {
+    fn to_matrix_operation(&self) -> MatrixOperation {
         match self {
-            Self::Insert => SemaOperation::Assert,
-            Self::Read => SemaOperation::Match,
+            Self::Insert => MatrixOperation::Assert,
+            Self::Read => MatrixOperation::Match,
         }
     }
 }
@@ -102,59 +102,59 @@ enum ExampleEffect {
     Read,
 }
 
-impl ToSemaOutcome for ExampleEffect {
-    fn to_sema_outcome(&self) -> SemaOutcome {
+impl ToMatrixOutcome for ExampleEffect {
+    fn to_matrix_outcome(&self) -> MatrixOutcome {
         match self {
-            Self::Inserted => SemaOutcome::Asserted,
-            Self::Read => SemaOutcome::Matched,
+            Self::Inserted => MatrixOutcome::Asserted,
+            Self::Read => MatrixOutcome::Matched,
         }
     }
 }
 
 #[test]
-fn component_effects_project_to_sema_outcomes() {
+fn component_effects_project_to_matrix_outcomes() {
     let cases = [
-        (ExampleEffect::Inserted, SemaOutcome::Asserted),
-        (ExampleEffect::Read, SemaOutcome::Matched),
+        (ExampleEffect::Inserted, MatrixOutcome::Asserted),
+        (ExampleEffect::Read, MatrixOutcome::Matched),
     ];
 
     for (effect, outcome) in cases {
-        assert_eq!(effect.to_sema_outcome(), outcome);
+        assert_eq!(effect.to_matrix_outcome(), outcome);
     }
 }
 
 #[test]
-fn sema_outcome_projects_to_itself() {
+fn matrix_outcome_projects_to_itself() {
     for outcome in outcomes() {
-        assert_eq!(outcome.to_sema_outcome(), outcome);
+        assert_eq!(outcome.to_matrix_outcome(), outcome);
     }
 }
 
 #[test]
-fn sema_observation_composes_command_and_effect_projection() {
+fn matrix_observation_composes_command_and_effect_projection() {
     let asserted =
-        SemaObservation::from_projection(&ExampleCommand::Insert, &ExampleEffect::Inserted);
-    let matched = SemaObservation::from_projection(&ExampleCommand::Read, &ExampleEffect::Read);
+        MatrixObservation::from_projection(&ExampleCommand::Insert, &ExampleEffect::Inserted);
+    let matched = MatrixObservation::from_projection(&ExampleCommand::Read, &ExampleEffect::Read);
 
     assert_eq!(
         asserted,
-        SemaObservation::new(SemaOperation::Assert, SemaOutcome::Asserted)
+        MatrixObservation::new(MatrixOperation::Assert, MatrixOutcome::Asserted)
     );
     assert_eq!(
         matched,
-        SemaObservation::new(SemaOperation::Match, SemaOutcome::Matched)
+        MatrixObservation::new(MatrixOperation::Match, MatrixOutcome::Matched)
     );
 }
 
 #[test]
 #[cfg(feature = "nota-text")]
-fn sema_outcomes_round_trip_through_nota() {
+fn matrix_outcomes_round_trip_through_nota() {
     for outcome in outcomes() {
         let encoded = outcome.to_nota();
         assert_eq!(encoded, outcome.as_record_head());
 
         let decoded = NotaSource::new(&encoded)
-            .parse::<SemaOutcome>()
+            .parse::<MatrixOutcome>()
             .expect("decode");
         assert_eq!(decoded, outcome);
     }
@@ -162,34 +162,34 @@ fn sema_outcomes_round_trip_through_nota() {
 
 #[test]
 #[cfg(feature = "nota-text")]
-fn sema_observation_round_trips_through_nota() {
-    let observation = SemaObservation::new(SemaOperation::Subscribe, SemaOutcome::Subscribed);
+fn matrix_observation_round_trips_through_nota() {
+    let observation = MatrixObservation::new(MatrixOperation::Subscribe, MatrixOutcome::Subscribed);
     let encoded = observation.to_nota();
     let decoded = NotaSource::new(&encoded)
-        .parse::<SemaObservation>()
+        .parse::<MatrixObservation>()
         .expect("decode");
     assert_eq!(decoded, observation);
 }
 
 #[test]
-fn sema_outcomes_round_trip_through_rkyv() {
+fn matrix_outcomes_round_trip_through_rkyv() {
     for outcome in outcomes() {
         let bytes = rkyv::to_bytes::<RkyvError>(&outcome).expect("archive");
         let archived =
-            rkyv::access::<ArchivedSemaOutcome, RkyvError>(&bytes).expect("access archive");
-        let decoded: SemaOutcome =
-            rkyv::deserialize::<SemaOutcome, RkyvError>(archived).expect("deserialize");
+            rkyv::access::<ArchivedMatrixOutcome, RkyvError>(&bytes).expect("access archive");
+        let decoded: MatrixOutcome =
+            rkyv::deserialize::<MatrixOutcome, RkyvError>(archived).expect("deserialize");
         assert_eq!(decoded, outcome);
     }
 }
 
 #[test]
-fn sema_observation_round_trips_through_rkyv() {
-    let observation = SemaObservation::new(SemaOperation::Retract, SemaOutcome::Retracted);
+fn matrix_observation_round_trips_through_rkyv() {
+    let observation = MatrixObservation::new(MatrixOperation::Retract, MatrixOutcome::Retracted);
     let bytes = rkyv::to_bytes::<RkyvError>(&observation).expect("archive");
     let archived =
-        rkyv::access::<ArchivedSemaObservation, RkyvError>(&bytes).expect("access archive");
-    let decoded: SemaObservation =
-        rkyv::deserialize::<SemaObservation, RkyvError>(archived).expect("deserialize");
+        rkyv::access::<ArchivedMatrixObservation, RkyvError>(&bytes).expect("access archive");
+    let decoded: MatrixObservation =
+        rkyv::deserialize::<MatrixObservation, RkyvError>(archived).expect("deserialize");
     assert_eq!(decoded, observation);
 }

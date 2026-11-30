@@ -1,4 +1,4 @@
-//! Falsifiable witnesses for the [`SemaOperation`] vocabulary and
+//! Falsifiable witnesses for the [`MatrixOperation`] vocabulary and
 //! the [`OperationClass`] classification.
 //!
 //! If a future change drifts the canonical NOTA text shape, the
@@ -8,56 +8,59 @@
 #[cfg(feature = "nota-text")]
 use nota::{NotaEncode, NotaSource};
 use rkyv::rancor::Error as RkyvError;
-use signal_sema::{ArchivedSemaOperation, OperationClass, SemaOperation, ToSemaOperation};
+use signal_matrix::{ArchivedMatrixOperation, MatrixOperation, OperationClass, ToMatrixOperation};
 
 const CANONICAL: &str = include_str!("../examples/canonical.nota");
 
-fn operations() -> [SemaOperation; 6] {
+fn operations() -> [MatrixOperation; 6] {
     [
-        SemaOperation::Assert,
-        SemaOperation::Mutate,
-        SemaOperation::Retract,
-        SemaOperation::Match,
-        SemaOperation::Subscribe,
-        SemaOperation::Validate,
+        MatrixOperation::Assert,
+        MatrixOperation::Mutate,
+        MatrixOperation::Retract,
+        MatrixOperation::Match,
+        MatrixOperation::Subscribe,
+        MatrixOperation::Validate,
     ]
 }
 
 #[test]
-fn sema_operation_record_heads_are_stable() {
+fn matrix_operation_record_heads_are_stable() {
     let cases = [
-        (SemaOperation::Assert, "Assert"),
-        (SemaOperation::Mutate, "Mutate"),
-        (SemaOperation::Retract, "Retract"),
-        (SemaOperation::Match, "Match"),
-        (SemaOperation::Subscribe, "Subscribe"),
-        (SemaOperation::Validate, "Validate"),
+        (MatrixOperation::Assert, "Assert"),
+        (MatrixOperation::Mutate, "Mutate"),
+        (MatrixOperation::Retract, "Retract"),
+        (MatrixOperation::Match, "Match"),
+        (MatrixOperation::Subscribe, "Subscribe"),
+        (MatrixOperation::Validate, "Validate"),
     ];
 
     for (operation, head) in cases {
         assert_eq!(operation.as_record_head(), head);
-        assert_eq!(SemaOperation::from_record_head(head), Some(operation));
+        assert_eq!(MatrixOperation::from_record_head(head), Some(operation));
         assert!(
             CANONICAL.lines().any(|line| line == head),
             "examples/canonical.nota missing {head}"
         );
     }
 
-    assert_eq!(SemaOperation::from_record_head("Submit"), None);
+    assert_eq!(MatrixOperation::from_record_head("Submit"), None);
 }
 
 #[test]
-fn sema_operation_classes_are_explicit() {
-    assert_eq!(SemaOperation::Assert.class(), OperationClass::Write);
-    assert_eq!(SemaOperation::Mutate.class(), OperationClass::Write);
-    assert_eq!(SemaOperation::Retract.class(), OperationClass::Write);
-    assert_eq!(SemaOperation::Match.class(), OperationClass::Read);
-    assert_eq!(SemaOperation::Subscribe.class(), OperationClass::Stream);
-    assert_eq!(SemaOperation::Validate.class(), OperationClass::Validation);
+fn matrix_operation_classes_are_explicit() {
+    assert_eq!(MatrixOperation::Assert.class(), OperationClass::Write);
+    assert_eq!(MatrixOperation::Mutate.class(), OperationClass::Write);
+    assert_eq!(MatrixOperation::Retract.class(), OperationClass::Write);
+    assert_eq!(MatrixOperation::Match.class(), OperationClass::Read);
+    assert_eq!(MatrixOperation::Subscribe.class(), OperationClass::Stream);
+    assert_eq!(
+        MatrixOperation::Validate.class(),
+        OperationClass::Validation
+    );
 }
 
 #[test]
-fn sema_operation_is_write_matches_class() {
+fn matrix_operation_is_write_matches_class() {
     for operation in operations() {
         let class = operation.class();
         let expected = matches!(class, OperationClass::Write);
@@ -76,58 +79,58 @@ enum ExampleCommand {
     OpenStream,
 }
 
-impl ToSemaOperation for ExampleCommand {
-    fn to_sema_operation(&self) -> SemaOperation {
+impl ToMatrixOperation for ExampleCommand {
+    fn to_matrix_operation(&self) -> MatrixOperation {
         match self {
-            Self::Insert => SemaOperation::Assert,
-            Self::Read => SemaOperation::Match,
-            Self::OpenStream => SemaOperation::Subscribe,
+            Self::Insert => MatrixOperation::Assert,
+            Self::Read => MatrixOperation::Match,
+            Self::OpenStream => MatrixOperation::Subscribe,
         }
     }
 }
 
 #[test]
-fn component_commands_project_to_sema_operation_classes() {
+fn component_commands_project_to_matrix_operation_classes() {
     let cases = [
-        (ExampleCommand::Insert, SemaOperation::Assert),
-        (ExampleCommand::Read, SemaOperation::Match),
-        (ExampleCommand::OpenStream, SemaOperation::Subscribe),
+        (ExampleCommand::Insert, MatrixOperation::Assert),
+        (ExampleCommand::Read, MatrixOperation::Match),
+        (ExampleCommand::OpenStream, MatrixOperation::Subscribe),
     ];
 
     for (command, operation) in cases {
-        assert_eq!(command.to_sema_operation(), operation);
+        assert_eq!(command.to_matrix_operation(), operation);
     }
 }
 
 #[test]
-fn sema_operation_projects_to_itself() {
+fn matrix_operation_projects_to_itself() {
     for operation in operations() {
-        assert_eq!(operation.to_sema_operation(), operation);
+        assert_eq!(operation.to_matrix_operation(), operation);
     }
 }
 
 #[test]
 #[cfg(feature = "nota-text")]
-fn sema_operations_round_trip_through_nota() {
+fn matrix_operations_round_trip_through_nota() {
     for operation in operations() {
         let encoded = operation.to_nota();
         assert_eq!(encoded, operation.as_record_head());
 
         let decoded = NotaSource::new(&encoded)
-            .parse::<SemaOperation>()
+            .parse::<MatrixOperation>()
             .expect("decode");
         assert_eq!(decoded, operation);
     }
 }
 
 #[test]
-fn sema_operations_round_trip_through_rkyv() {
+fn matrix_operations_round_trip_through_rkyv() {
     for operation in operations() {
         let bytes = rkyv::to_bytes::<RkyvError>(&operation).expect("archive");
         let archived =
-            rkyv::access::<ArchivedSemaOperation, RkyvError>(&bytes).expect("access archive");
-        let decoded: SemaOperation =
-            rkyv::deserialize::<SemaOperation, RkyvError>(archived).expect("deserialize");
+            rkyv::access::<ArchivedMatrixOperation, RkyvError>(&bytes).expect("access archive");
+        let decoded: MatrixOperation =
+            rkyv::deserialize::<MatrixOperation, RkyvError>(archived).expect("deserialize");
         assert_eq!(decoded, operation);
     }
 }

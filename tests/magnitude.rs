@@ -3,7 +3,7 @@
 #[cfg(feature = "nota-text")]
 use nota::{NotaEncode, NotaSource};
 use rkyv::rancor::Error as RkyvError;
-use signal_sema::{ArchivedMagnitude, Magnitude};
+use signal_matrix::{ArchivedMagnitude, Magnitude};
 
 const CANONICAL: &str = include_str!("../examples/canonical.nota");
 

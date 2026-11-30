@@ -4,16 +4,16 @@
 //! breaks and names the variant that drifted.
 //!
 //! Inherited from `signal-core` per the architecture migration;
-//! pattern primitives now live in `signal-sema` because they pair
-//! with the [`SemaOperation::Match`] and [`SemaOperation::Subscribe`]
+//! pattern primitives now live in `signal-matrix` because they pair
+//! with the [`MatrixOperation::Match`] and [`MatrixOperation::Subscribe`]
 //! read algebra. See `ARCHITECTURE.md` and the migration reports.
 
 #[cfg(feature = "nota-text")]
 use nota::{NotaDecode, NotaEncode, NotaSource};
 use rkyv::rancor::Error as RkyvError;
 #[cfg(feature = "nota-text")]
-use signal_sema::PatternField;
-use signal_sema::{ArchivedBind, ArchivedWildcard, Bind, Wildcard};
+use signal_matrix::PatternField;
+use signal_matrix::{ArchivedBind, ArchivedWildcard, Bind, Wildcard};
 
 #[cfg(feature = "nota-text")]
 fn encode<T: NotaEncode>(value: &T) -> String {
